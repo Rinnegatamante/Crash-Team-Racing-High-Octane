@@ -212,6 +212,15 @@ endif()
 if(WIN32)
     target_sources(ctr_native PRIVATE platform/native_http_win32.c)
     target_link_libraries(ctr_native winhttp bcrypt)
+    add_custom_command(TARGET ctr_native POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+            "-DCONFIG=$<CONFIG>"
+            "-DPROGRAM_DIR=$<TARGET_FILE_DIR:ctr_native>"
+            "-DPROGRAM_NAME=$<TARGET_FILE_NAME:ctr_native>"
+            "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}"
+            -P "${CMAKE_SOURCE_DIR}/platform/windows/package_release.cmake"
+        VERBATIM
+    )
 endif()
 if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
     target_link_options(ctr_native PRIVATE -static-libgcc)
