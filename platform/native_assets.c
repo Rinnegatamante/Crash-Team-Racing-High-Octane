@@ -579,6 +579,11 @@ int NativeAssets_Init(const char *executableBasePath)
 	return NativeAssets_SetBaseDir(exeDir);
 }
 
+void NativeAssets_UseCurrentDirAsBase(void)
+{
+	strcpy(s_nativeAssetsBaseDir, ".");
+}
+
 const char *NativeAssets_GetBaseDir(void)
 {
 	return s_nativeAssetsBaseDir;

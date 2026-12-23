@@ -2,6 +2,7 @@
 #include "platform/native_pc_account.h"
 
 #if (defined(_WIN32) || defined(__EMSCRIPTEN__)) && !defined(__vita__)
+#include "platform/native_assets.h"
 #include "platform/native_log.h"
 #include <SDL3/SDL.h>
 #include <ctype.h>
@@ -52,6 +53,7 @@ int NativePcAccount_Init(void)
 #else
     const char *basePath = SDL_GetBasePath();
     if (basePath == NULL) basePath = ".\\";
+    if (strcmp(NativeAssets_GetBaseDir(), ".") == 0) basePath = ".\\"; // RecompLauncher's data folder
     int pathLength = snprintf(s_nativePcAccount.keyPath, sizeof(s_nativePcAccount.keyPath), "%shighoctane.key", basePath);
 #endif
     if ((pathLength <= 0) || ((size_t)pathLength >= sizeof(s_nativePcAccount.keyPath))) return 0;

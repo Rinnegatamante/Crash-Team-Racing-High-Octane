@@ -163,6 +163,10 @@ static int NativeConsole_ShouldPauseOnError(void)
 	DWORD consoleProcesses[2];
 	DWORD consoleProcessCount;
 
+	// RecompLauncher shows the error itself, and nobody is there to press Enter.
+	if (getenv("RECOMPLAUNCHER") != NULL)
+		return 0;
+
 	if (GetConsoleWindow() == NULL)
 		return 0;
 
@@ -245,6 +249,23 @@ static int NativeArg_GetGamePath(int argc, char *argv[], char *dst, int dstSize)
 	return result;
 }
 
+// RecompLauncher passes one folder for everything the game writes. Returns 1 when entered, 0 when unset and -1 on failure.
+static int NativeData_EnterLauncherDir(void)
+{
+#if defined(_WIN32)
+	const wchar_t *dataDir = _wgetenv(L"RECOMPLAUNCHER_DATA");
+
+	if ((dataDir == NULL) || (dataDir[0] == L'\0'))
+		return 0;
+	return (SetCurrentDirectoryW(dataDir) != 0) ? 1 : -1;
+#else
+	const char *dataDir = getenv("RECOMPLAUNCHER_DATA");
+
+	if ((dataDir == NULL) || (dataDir[0] == '\0'))
+		return 0;
+	return (chdir(dataDir) == 0) ? 1 : -1;
+#endif
+}
 #endif
 
 extern s32 s_nativeLanguageChosen; // Flag if language has been selected on first boot
@@ -534,6 +555,19 @@ int main(int argc, char *argv[])
 		fprintf(stderr, "[CTR Native] Cannot read this disc image: %s\n", gamePath);
 		fprintf(stderr, "[CTR Native] It must be a raw .bin dump (2352-byte sectors) of the US disc, or its .cue. A .chd or a 2048-byte .iso doesn't work.\n");
 		return NativeConsole_Return(NATIVE_EXIT_BAD_GAME_COPY);
+	}
+
+	// Relative paths below (settings, saves, ghosts, logs) and the mods folder follow the current directory.
+	const int dataDirResult = NativeData_EnterLauncherDir();
+	if (dataDirResult < 0)
+	{
+		fprintf(stderr, "[CTR Native] Failed to enter the folder in RECOMPLAUNCHER_DATA.\n");
+		return NativeConsole_Return(1);
+	}
+	if (dataDirResult > 0)
+	{
+		NativeAssets_UseCurrentDirAsBase();
+		Platform_LogSetPath("ctr.log");
 	}
 #endif
 
