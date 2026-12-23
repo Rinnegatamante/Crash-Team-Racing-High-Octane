@@ -545,6 +545,12 @@ int NativeAssets_Init(const char *executableBasePath)
 
 	exeDir = NativePath_TrimTrailingSeparators(NativeStr8_FromCString(executableBasePath));
 
+	// The disc image was given on the command line, so there is no folder to search for.
+	if (NativeDiscImage_HasImagePath())
+	{
+		return NativeAssets_SetBaseDir(exeDir);
+	}
+
 	if (NativeAssets_BaseHasRequiredFile(exeDir))
 	{
 		return NativeAssets_SetBaseDir(exeDir);

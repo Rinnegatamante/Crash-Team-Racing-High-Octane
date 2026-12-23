@@ -8,6 +8,7 @@
 #if defined(_WIN32)
 #include <io.h>
 #include "platform/native_win32.h"
+#include <shellapi.h>
 #else
 #include <unistd.h>
 #endif
@@ -19,6 +20,7 @@
 #define ExitCriticalSection()
 
 #include "platform/native_assets.h"
+#include "platform/native_disc_image.h"
 #include "platform/native_log.h"
 #include "platform/native_memory.h"
 #include "platform/native_perf.h"
@@ -193,6 +195,57 @@ static int NativeArg_IsVersion(const char *arg)
 {
 	return (arg != NULL) && ((strcmp(arg, "--version") == 0) || (strcmp(arg, "-v") == 0));
 }
+
+#if !defined(__vita__) && !defined(__EMSCRIPTEN__)
+#define NATIVE_EXIT_BAD_GAME_COPY 2
+
+// Reads "--game <path>" or "--game=<path>". Returns 1 when given, 0 when absent and -1 when it has no usable path.
+static int NativeArg_GetGamePath(int argc, char *argv[], char *dst, int dstSize)
+{
+	int result = 0;
+#if defined(_WIN32)
+	// argv is in the system code page, which loses characters of some paths.
+	LPWSTR *wideArgv = CommandLineToArgvW(GetCommandLineW(), &argc);
+
+	(void)argv;
+	if (wideArgv == NULL)
+		return 0;
+#endif
+
+	for (int i = 1; (i < argc) && (result == 0); i++)
+	{
+#if defined(_WIN32)
+		const wchar_t *value = NULL;
+
+		if (wcscmp(wideArgv[i], L"--game") == 0)
+			value = (i + 1 < argc) ? wideArgv[i + 1] : L"";
+		else if (wcsncmp(wideArgv[i], L"--game=", 7) == 0)
+			value = &wideArgv[i][7];
+		else
+			continue;
+
+		result = ((value[0] != L'\0') && (WideCharToMultiByte(CP_UTF8, 0, value, -1, dst, dstSize, NULL, NULL) != 0)) ? 1 : -1;
+#else
+		const char *value = NULL;
+
+		if (strcmp(argv[i], "--game") == 0)
+			value = (i + 1 < argc) ? argv[i + 1] : "";
+		else if (strncmp(argv[i], "--game=", 7) == 0)
+			value = &argv[i][7];
+		else
+			continue;
+
+		result = ((value[0] != '\0') && (snprintf(dst, (size_t)dstSize, "%s", value) < dstSize)) ? 1 : -1;
+#endif
+	}
+
+#if defined(_WIN32)
+	LocalFree(wideArgv);
+#endif
+	return result;
+}
+
+#endif
 
 extern s32 s_nativeLanguageChosen; // Flag if language has been selected on first boot
 extern int gNativeMirrorModeEnabled;
@@ -459,11 +512,30 @@ int main(int argc, char *argv[])
 	printf("[CTR Native] SDL base path: %s\n", sdlBasePath ? sdlBasePath : "(null)");
 	fflush(stdout);
 
+#if !defined(__vita__) && !defined(__EMSCRIPTEN__)
+	char gamePath[1024];
+	const int gamePathResult = NativeArg_GetGamePath(argc, argv, gamePath, sizeof(gamePath));
+	if ((gamePathResult < 0) || ((gamePathResult > 0) && !NativeDiscImage_SetImagePath(gamePath)))
+	{
+		fprintf(stderr, "[CTR Native] --game needs the path to your disc image.\n");
+		return NativeConsole_Return(NATIVE_EXIT_BAD_GAME_COPY);
+	}
+#endif
+
 	if (!NativeAssets_Init(sdlBasePath))
 	{
 		fprintf(stderr, "[CTR Native] Failed to initialize asset paths.\n");
 		return NativeConsole_Return(1);
 	}
+
+#if !defined(__vita__) && !defined(__EMSCRIPTEN__)
+	if (NativeDiscImage_HasImagePath() && !NativeDiscImage_IsAvailable())
+	{
+		fprintf(stderr, "[CTR Native] Cannot read this disc image: %s\n", gamePath);
+		fprintf(stderr, "[CTR Native] It must be a raw .bin dump (2352-byte sectors) of the US disc, or its .cue. A .chd or a 2048-byte .iso doesn't work.\n");
+		return NativeConsole_Return(NATIVE_EXIT_BAD_GAME_COPY);
+	}
+#endif
 
 	printf("[CTR Native] Version: %s (%s)\n", CTR_NATIVE_VERSION, CTR_NATIVE_BUILD_ID);
 	printf("[CTR Native] Built with: " CC "\n");
@@ -486,6 +558,10 @@ int main(int argc, char *argv[])
 
 	if (!NativeAssets_Validate())
 	{
+#if !defined(__vita__) && !defined(__EMSCRIPTEN__)
+		if (NativeDiscImage_HasImagePath())
+			return NativeConsole_Return(NATIVE_EXIT_BAD_GAME_COPY);
+#endif
 		return NativeConsole_Return(1);
 	}
 
