@@ -16,7 +16,8 @@
   ],
   "start": {
     "program": ["Crash Team Racing - High Octane.exe"],
-    "args": ["--game={input:game}"]
+    "args": ["--game={input:game}"],
+    "opens": "game"
   },
   "handles_discord_presence": true,
   "saves": ["{data}/memcards", "{data}/replays", "{data}/config.ini"],
