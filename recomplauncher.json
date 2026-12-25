@@ -1,0 +1,162 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Crash Team Racing: High Octane",
+  "repo": "Rinnegatamante/Crash-Team-Racing-High-Octane",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.bin) of the USA release, serial SCUS-94426.",
+      "help": "A raw dump with 2352-byte sectors, alone or with its cue sheet. A .chd or a 2048-byte .iso doesn't work.",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["bin", "cue"] }],
+      "check": { "ids": ["SCUS-94426"] },
+      "dumps": [{ "name": "USA", "size": 605698800, "crc32": "9a742438" }]
+    }
+  ],
+  "start": {
+    "program": ["Crash Team Racing - High Octane.exe"],
+    "args": ["--game={input:game}"],
+    "opens": "game"
+  },
+  "handles_discord_presence": true,
+  "saves": ["{data}/memcards", "{data}/replays", "{data}/config.ini"],
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/config.ini" }]
+    }
+  ],
+  "settings": [
+    {
+      "id": "display", "label": "Display", "group": "Picture",
+      "help": "F11 switches between the two while you play.",
+      "choices": [
+        { "label": "Windowed", "set": { "borderless": "0" } },
+        { "label": "Borderless full screen", "set": { "borderless": "1" } }
+      ],
+      "defaults": { "borderless": "0" }
+    },
+    {
+      "id": "fps", "label": "Frame Rate", "group": "Picture",
+      "help": "30 FPS is the PlayStation's own.",
+      "choices": [
+        { "label": "30 FPS", "set": { "60fps": "0" } },
+        { "label": "60 FPS", "set": { "60fps": "1" } }
+      ],
+      "defaults": { "60fps": "0" }
+    },
+    {
+      "id": "aa", "label": "Anti-Aliasing", "group": "Picture",
+      "help": "Smooths jagged edges with FXAA.",
+      "choices": [
+        { "label": "Off", "set": { "anti_aliasing": "0" } },
+        { "label": "On", "set": { "anti_aliasing": "1" } }
+      ],
+      "defaults": { "anti_aliasing": "1" }
+    },
+    {
+      "id": "dithering", "label": "Dithering", "group": "Picture",
+      "help": "The PlayStation's dot pattern in shaded colors.",
+      "choices": [
+        { "label": "Off", "set": { "dithering": "0" } },
+        { "label": "On", "set": { "dithering": "1" } }
+      ],
+      "defaults": { "dithering": "1" }
+    },
+    {
+      "id": "pgxp", "label": "PGXP", "group": "Picture",
+      "help": "Textures stops them from bending, Geometry stops models from wobbling, Full does both.",
+      "choices": [
+        { "label": "Off", "set": { "pgxp_mode": "0" } },
+        { "label": "Textures", "set": { "pgxp_mode": "3" } },
+        { "label": "Geometry", "set": { "pgxp_mode": "1" } },
+        { "label": "Full", "set": { "pgxp_mode": "2" } }
+      ],
+      "defaults": { "pgxp_mode": "0" }
+    },
+    {
+      "id": "postfx", "label": "Screen Effect", "group": "Picture",
+      "help": "A filter over the whole picture. Fine-tune it in the game's options.",
+      "choices": [
+        { "label": "Off", "set": { "postfx_mode": "0" } },
+        { "label": "CRT", "set": { "postfx_mode": "1" } },
+        { "label": "CRT Bleeding", "set": { "postfx_mode": "2" } },
+        { "label": "Daltonic", "set": { "postfx_mode": "3" } },
+        { "label": "FXAA", "set": { "postfx_mode": "4" } },
+        { "label": "Gamma", "set": { "postfx_mode": "5" } },
+        { "label": "Greyscale", "set": { "postfx_mode": "6" } },
+        { "label": "Hue / Saturation", "set": { "postfx_mode": "7" } },
+        { "label": "LCD 3x", "set": { "postfx_mode": "8" } },
+        { "label": "Negative", "set": { "postfx_mode": "9" } },
+        { "label": "Sepia", "set": { "postfx_mode": "10" } },
+        { "label": "Sharp Grid", "set": { "postfx_mode": "11" } },
+        { "label": "Sharp Scanlines", "set": { "postfx_mode": "12" } },
+        { "label": "Vignette", "set": { "postfx_mode": "13" } }
+      ],
+      "defaults": { "postfx_mode": "0" }
+    },
+    {
+      "id": "language", "label": "Language", "group": "Game",
+      "help": "The game asks for it on the first start if you don't pick one here.",
+      "choices": [
+        { "label": "English", "set": { "language": "2" } },
+        { "label": "Français", "set": { "language": "3" } },
+        { "label": "Deutsch", "set": { "language": "4" } },
+        { "label": "Italiano", "set": { "language": "5" } },
+        { "label": "Español", "set": { "language": "6" } },
+        { "label": "Nederlands", "set": { "language": "7" } }
+      ]
+    },
+    {
+      "id": "camera", "label": "Camera", "group": "Game",
+      "help": "The camera distance a race starts with.",
+      "choices": [
+        { "label": "Near", "set": { "default_camera_far": "0" } },
+        { "label": "Far", "set": { "default_camera_far": "1" } }
+      ],
+      "defaults": { "default_camera_far": "0" }
+    },
+    {
+      "id": "hud", "label": "HUD", "group": "Game",
+      "help": "What the corner of the screen shows when a race starts.",
+      "choices": [
+        { "label": "Minimap", "set": { "default_hud_speedometer": "0" } },
+        { "label": "Speedometer", "set": { "default_hud_speedometer": "1" } }
+      ],
+      "defaults": { "default_hud_speedometer": "0" }
+    },
+    {
+      "id": "ai", "label": "AI Racers", "group": "Game",
+      "help": "Who you race against in Arcade mode. Extended adds the unlockable characters.",
+      "choices": [
+        { "label": "Retail", "set": { "ai_racers": "0" } },
+        { "label": "Extended", "set": { "ai_racers": "1" } },
+        { "label": "Extended + custom", "set": { "ai_racers": "2" } }
+      ],
+      "defaults": { "ai_racers": "1" }
+    },
+    {
+      "id": "mirror", "label": "Mirror Mode", "group": "Game",
+      "help": "Flips every track left to right.",
+      "choices": [
+        { "label": "Off", "set": { "mirror_mode": "0" } },
+        { "label": "On", "set": { "mirror_mode": "1" } }
+      ],
+      "defaults": { "mirror_mode": "0" }
+    }
+  ],
+  "folders": {
+    "mods": [{ "path": "{data}/mods" }],
+    "logs": [{ "path": "{data}" }],
+    "data": [{ "path": "{data}" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "help": "Custom characters go in customracers, PAL voices in pal-voices.", "open": "mods" },
+    { "id": "data", "label": "Open Data Folder", "help": "Your saves and ghosts. Put your highoctane.key here for the online leaderboard.", "open": "data" }
+  ],
+  "exit_codes": {
+    "2": "It couldn't use your copy of the game. Pick a raw .bin dump of the USA disc (SCUS-94426)."
+  }
+}

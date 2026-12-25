@@ -5,6 +5,8 @@ It focuses on new features, enhancements and optimization.
 
 You can play it from Web Browser as well from this link: [Web Browser Build](https://rinnegatamante.github.io/Crash-Team-Racing-High-Octane/).
 
+<a href="https://recomplauncher.com/game/crash-team-racing-high-octane"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 ## Features
 
 - True widescreen with no stretching.
@@ -60,6 +62,8 @@ The full online leaderboard for Time Trials and Relic Races is available at this
 ## How to Install (PC)
 
 - Dump your US copy of `Crash Team Racing` for PS1 and place the bin file in the `assets` folder named as `ctr-u.bin`.
+- Or keep the bin file (or its cue sheet) anywhere and start the game with `--game <path>`.
+- With RecompLauncher, pick the bin file on the setup screen. Your settings, saves, ghosts, `highoctane.key` and the `mods` folder are then in the game's data folder: use Open Data Folder and Open Mods Folder on its page.
 
 ## How to use PAL voiceovers
 

@@ -19,6 +19,8 @@ struct NativeAssetsByteBuffer
 };
 
 int NativeAssets_Init(const char *executableBasePath);
+// Make the current directory the base directory: mods and everything the game writes. Assets stay where they are.
+void NativeAssets_UseCurrentDirAsBase(void);
 const char *NativeAssets_GetBaseDir(void);
 const char *NativeAssets_GetAssetDir(void);
 int NativeAssets_BuildPathStr8(NativeStr8 relativePath, char *dst, size_t dstSize);

@@ -1,6 +1,9 @@
 #include "platform/native_disc_image.h"
 
 #include <platform/native_path.h>
+#if defined(_WIN32)
+#include <platform/native_win32.h>
+#endif
 
 #include <SDL3/SDL_mutex.h>
 #if defined(__vita__)
@@ -40,6 +43,7 @@ struct NativeDiscImageDirRecord
 };
 
 global_variable char s_nativeDiscImagePath[NATIVE_DISC_IMAGE_PATH_MAX];
+global_variable char s_nativeDiscImageOverridePath[NATIVE_DISC_IMAGE_PATH_MAX];
 #if defined(__vita__)
 global_variable SceUID s_nativeDiscImageFd = -1;
 #else
@@ -147,6 +151,75 @@ internal void NativeDiscImage_CloseFile(void)
 #endif
 }
 
+#if !defined(__vita__)
+internal FILE *NativeDiscImage_OpenHostFile(const char *path)
+{
+#if defined(_WIN32)
+	// The path given on the command line is UTF-8, which fopen can't open on Windows.
+	if (s_nativeDiscImageOverridePath[0] != '\0')
+	{
+		wchar_t widePath[NATIVE_DISC_IMAGE_PATH_MAX];
+
+		if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, widePath, NATIVE_DISC_IMAGE_PATH_MAX) == 0)
+		{
+			return NULL;
+		}
+		return _wfopen(widePath, L"rb");
+	}
+#endif
+	return fopen(path, "rb");
+}
+
+// Replaces the path of a .cue sheet with the .bin its first FILE line names.
+internal int NativeDiscImage_ResolveCueSheet(char *path, size_t pathSize)
+{
+	NativeStr8 cuePath = NativeStr8_FromCString(path);
+	char line[NATIVE_DISC_IMAGE_PATH_MAX];
+	char cueDir[NATIVE_DISC_IMAGE_PATH_MAX];
+	FILE *file;
+	int found = 0;
+
+	if ((cuePath.len < 4) || !NativeStr8_EqualsIgnoreCaseAscii(NativeStr8_Skip(cuePath, cuePath.len - 4u), NATIVE_STR8_LIT(".cue")))
+	{
+		return 1;
+	}
+
+	file = NativeDiscImage_OpenHostFile(path);
+	if (file == NULL)
+	{
+		return 0;
+	}
+
+	while (!found && (fgets(line, sizeof(line), file) != NULL))
+	{
+		char *nameStart = strstr(line, "FILE \"");
+		char *nameEnd;
+
+		if (nameStart == NULL)
+		{
+			continue;
+		}
+
+		nameStart += 6;
+		nameEnd = strchr(nameStart, '"');
+		if (nameEnd == NULL)
+		{
+			break;
+		}
+
+		*nameEnd = '\0';
+		if (!NativePath_Parent(cueDir, sizeof(cueDir), cuePath))
+		{
+			strcpy(cueDir, ".");
+		}
+		found = NativePath_Join(path, pathSize, NativeStr8_FromCString(cueDir), NativeStr8_FromCString(nameStart));
+	}
+
+	fclose(file);
+	return found;
+}
+#endif
+
 internal int NativeDiscImage_OpenFile(const char *path, u64 *sizeOut)
 {
 #if defined(__vita__)
@@ -168,7 +241,7 @@ internal int NativeDiscImage_OpenFile(const char *path, u64 *sizeOut)
 #else
 	long imageSize;
 
-	s_nativeDiscImageFile = fopen(path, "rb");
+	s_nativeDiscImageFile = NativeDiscImage_OpenHostFile(path);
 	if (s_nativeDiscImageFile == NULL)
 	{
 		return 0;
@@ -564,6 +637,21 @@ internal int NativeDiscImage_LoadRoot(void)
 	return 1;
 }
 
+int NativeDiscImage_SetImagePath(const char *path)
+{
+	return NativePath_NormalizeSlashes(s_nativeDiscImageOverridePath, sizeof(s_nativeDiscImageOverridePath), NativeStr8_FromCString(path));
+}
+
+int NativeDiscImage_HasImagePath(void)
+{
+	return s_nativeDiscImageOverridePath[0] != '\0';
+}
+
+int NativeDiscImage_IsAvailable(void)
+{
+	return s_nativeDiscImageAvailable;
+}
+
 int NativeDiscImage_Init(const char *assetsDir)
 {
 	char path[NATIVE_DISC_IMAGE_PATH_MAX];
@@ -581,6 +669,17 @@ int NativeDiscImage_Init(const char *assetsDir)
 
 	NativeDiscImage_CloseFile();
 
+#if !defined(__vita__)
+	if (NativeDiscImage_HasImagePath())
+	{
+		strcpy(path, s_nativeDiscImageOverridePath);
+		if (!NativeDiscImage_ResolveCueSheet(path, sizeof(path)))
+		{
+			return 0;
+		}
+	}
+	else
+#endif
 	if ((assetsDir == NULL) || !NativeDiscImage_FindHostImagePath(path, sizeof(path), NativeStr8_FromCString(assetsDir)))
 	{
 		return 0;
